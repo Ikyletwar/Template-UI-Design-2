@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure Access</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-body: #000000;
+      --bg-card-glass: rgba(255, 255, 255, 0.03);
+      --bg-input: rgba(255, 255, 255, 0.05);
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --text-main: #f5f5f7;
+      --text-muted: #86868b;
+      --accent: #0071e3; 
+      --accent-hover: #0077ed;
+      --accent-glow: rgba(0, 113, 227, 0.25);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .bg-gradient-layer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 0%, #1c1c1e 0%, #000000 60%);
+      z-index: 1;
+    }
+    
+    .noise {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 2;
+        opacity: 0.03;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    }
+
+    .auth-card {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 380px;
+      padding: 3rem 2.5rem;
+      background: var(--bg-card-glass);
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      border-radius: 24px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: 
+        0 0 0 1px rgba(0,0,0,0.1),
+        0 20px 40px -10px rgba(0,0,0,0.5),
+        0 40px 80px -20px rgba(0,0,0,0.6);
+      transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.3s ease;
+    }
+
+    .auth-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 
+        0 0 0 1px rgba(0,0,0,0.1),
+        0 25px 50px -10px rgba(0,0,0,0.5),
+        0 50px 100px -20px rgba(0,0,0,0.7);
+    }
+
+    .header-wrapper {
+      min-height: 60px;
+      margin-bottom: 2.5rem;
+      text-align: center;
+    }
+
+    .dynamic-title {
+      font-size: 1.75rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      display: inline;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.2em;
+      background-color: var(--accent);
+      margin-left: 4px;
+      vertical-align: text-bottom;
+      animation: blink 1s step-end infinite;
+      opacity: 1;
+      transition: opacity 0.4s ease; 
+    }
+
+    .cursor.hidden {
+      opacity: 0;
+    }
+
+    @keyframes blink {
+      from, to { background-color: transparent; }
+      50% { background-color: var(--accent); }
+    }
+
+    .dynamic-subtitle {
+      display: block;
+      margin-top: 0.75rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      opacity: 0;
+      transform: translateY(5px);
+      transition: opacity 0.5s ease 0.3s, transform 0.5s ease 0.3s;
+    }
+    
+    .dynamic-subtitle.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* INPUT STYLING */
+    .input-group {
+      margin-bottom: 1.25rem;
+      position: relative;
+    }
+
+    .input-label {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.6rem;
+      font-weight: 500;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 0.9rem 1rem;
+      background: var(--bg-input);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.95rem;
+      transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .input-field:focus {
+      outline: none;
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.15);
+    }
+
+    .input-field::placeholder {
+      color: #555;
+    }
+
+    /* BUTTON STYLING */
+    .btn-submit {
+      width: 100%;
+      padding: 1rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 0.5rem;
+      transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-submit:hover {
+      background: var(--accent-hover);
+      transform: scale(1.02);
+      box-shadow: 0 5px 15px rgba(0, 113, 227, 0.3);
+    }
+
+    .btn-submit:active {
+      transform: scale(0.98);
+      transition-duration: 0.05s;
+    }
+    
+    .btn-submit.loading {
+        background: #333;
+        pointer-events: none;
+    }
+
+    /* DIVIDER STYLE */
+    .divider {
+      display: flex;
+      align-items: center;
+      text-align: center;
+      margin-top: 1.5rem;
+      margin-bottom: 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .divider::before {
+      margin-right: 1rem;
+    }
+    
+    .divider::after {
+      margin-left: 1rem;
+    }
+
+    /* GOOGLE BUTTON STYLE */
+    .btn-google {
+      width: 100%;
+      padding: 0.9rem 1rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      color: var(--text-main);
+      font-weight: 500;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .btn-google:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-1px);
+    }
+    
+    .btn-google svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* FOOTER */
+    .switcher {
+      text-align: center;
+      margin-top: 2rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .switcher a {
+      color: var(--text-main);
+      text-decoration: none;
+      font-weight: 500;
+      margin-left: 0.25rem;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .switcher a::after {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 1px;
+      bottom: -2px;
+      left: 0;
+      background-color: var(--text-main);
+      transform: scaleX(0);
+      transform-origin: bottom right;
+      transition: transform 0.3s ease;
+    }
+
+    .switcher a:hover::after {
+      transform: scaleX(1);
+      transform-origin: bottom left;
+    }
+
+    .fade-out-card {
+      opacity: 0;
+      transform: scale(0.96);
+      transition: all 0.2s ease;
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="bg-gradient-layer"></div>
+  <div class="noise"></div>
+
+  <div class="auth-card" id="authCard">
+    <!-- Content Injected via JS -->
+  </div>
+
+  <script>
+    const config = {
+      login: {
+        title: "Selamat Datang",
+        subtitle: "Masuk untuk melanjutkan aktivitas Anda.",
+        button: "Masuk",
+        switchText: "Belum punya akun?",
+        switchLink: "Daftar"
+      },
+      register: {
+        title: "Buat Akun",
+        subtitle: "Daftar untuk memulai pengalaman baru.",
+        button: "Daftar",
+        switchText: "Sudah punya akun?",
+        switchLink: "Masuk"
+      }
+    };
+
+    let currentMode = 'login';
+    const cardElement = document.getElementById('authCard');
+    let typeInterval = null;
+
+    function typeWriter(element, text, speed = 60) {
+      element.innerHTML = '<span class="text-content"></span><span class="cursor"></span>';
+      
+      const textContainer = element.querySelector('.text-content');
+      const cursor = element.querySelector('.cursor');
+      let i = 0;
+      
+      if (typeInterval) clearInterval(typeInterval);
+
+      function type() {
+        if (i < text.length) {
+          textContainer.textContent += text.charAt(i);
+          i++;
+          let randomSpeed = Math.random() * (80 - 40) + 40;
+          typeInterval = setTimeout(type, randomSpeed);
+        } else {
+          setTimeout(() => {
+            cursor.classList.add('hidden');
+          }, 1500);
+        }
+      }
+      type();
+    }
+
+    function renderUI(mode) {
+      const data = config[mode];
+      
+      cardElement.classList.add('fade-out-card');
+
+      setTimeout(() => {
+        cardElement.innerHTML = `
+          <div class="header-wrapper">
+            <h2 class="dynamic-title" id="dynamicTitle"></h2>
+            <p class="dynamic-subtitle" id="dynamicSubtitle">${data.subtitle}</p>
+          </div>
+
+          <form id="authForm" onsubmit="handleSubmit(event, '${mode}')">
+            <div class="input-group">
+              <label class="input-label">Username</label>
+              <div class="input-wrapper">
+                <input type="text" class="input-field" placeholder="Masukkan username" required autocomplete="username">
+              </div>
+            </div>
+            
+            <div class="input-group">
+              <label class="input-label">Password</label>
+              <div class="input-wrapper">
+                <input type="password" class="input-field" placeholder="Masukkan password" required autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}">
+              </div>
+            </div>
+            
+            <button type="submit" class="btn-submit">${data.button}</button>
+          </form>
+
+          <!-- Divider moved here, after submit button -->
+          <div class="divider">atau</div>
+
+          <!-- Google Button moved here, at the bottom -->
+          <button class="btn-google" onclick="handleGoogleLogin()">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="18px" height="18px">
+                <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
+                <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
+                <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"/>
+                <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"/>
+            </svg>
+            <span>Lanjutkan dengan Google</span>
+          </button>
+
+          <div class="switcher">
+            ${data.switchText} <a onclick="switchMode('${mode === 'login' ? 'register' : 'login'}')">${data.switchLink}</a>
+          </div>
+        `;
+
+        cardElement.classList.remove('fade-out-card');
+
+        const titleEl = document.getElementById('dynamicTitle');
+        const subtitleEl = document.getElementById('dynamicSubtitle');
+        
+        subtitleEl.classList.remove('show');
+        
+        typeWriter(titleEl, data.title);
+        
+        void subtitleEl.offsetWidth; 
+        subtitleEl.classList.add('show');
+
+      }, 200);
+    }
+
+    function handleGoogleLogin() {
+        alert("Fitur Login Google akan diintegrasikan dengan backend.");
+    }
+
+    function switchMode(targetMode) {
+      if (currentMode === targetMode) return;
+      currentMode = targetMode;
+      renderUI(targetMode);
+    }
+
+    function handleSubmit(e, mode) {
+      e.preventDefault();
+      const btn = e.target.querySelector('.btn-submit');
+      const originalText = btn.innerText;
+      
+      btn.innerText = "Memproses...";
+      btn.classList.add('loading');
+      btn.disabled = true;
+
+      setTimeout(() => {
+        btn.innerText = "Berhasil";
+        btn.style.background = "#30d158"; 
+        btn.classList.remove('loading');
+        
+        setTimeout(() => {
+          btn.innerText = originalText;
+          btn.style.background = "";
+          btn.disabled = false;
+        }, 1500);
+      }, 1000);
+    }
+
+    // Initialize
+    document.addEventListener("DOMContentLoaded", () => {
+      renderUI('login');
+    });
+  </script>
+</body>
+</html>
